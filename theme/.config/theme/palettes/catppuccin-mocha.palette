@@ -1,0 +1,20 @@
+; Catppuccin Mocha (https://catppuccin.com) — pasteles cálidos sobre fondo oscuro
+bg        = #1e1e2e
+bg_alt    = #181825
+surface0  = #313244
+surface1  = #45475a
+surface2  = #585b70
+overlay   = #7f849c
+text      = #cdd6f4
+subtext   = #bac2de
+primary   = #cba6f7
+secondary = #89b4fa
+tertiary  = #f5c2e7
+on_primary= #1e1e2e
+red       = #f38ba8
+green     = #a6e3a1
+yellow    = #f9e2af
+orange    = #fab387
+blue      = #89b4fa
+magenta   = #f5c2e7
+cyan      = #94e2d5

@@ -1,4 +1,13 @@
 local displays = require("modules.displays")
+-- Colores: generados por `theme`; si aún no existe, paleta Nord de respaldo.
+local ok, colors = pcall(require, "modules.theme")
+if not ok then
+  colors = {
+    active_border   = { colors = { "rgba(88c0d0ee)", "rgba(81a1c1ee)" }, angle = 45 },
+    inactive_border = "rgba(3b4252aa)",
+    shadow          = "rgba(272c36ee)",
+  }
+end
 require("modules.binds")
 require("modules.rules")
 
@@ -26,9 +35,8 @@ hl.config({
     gaps_out = 15,
     border_size = 2,
     col = {
-      -- Gradiente Frost (Nord) para la ventana activa
-      active_border   = { colors = { "rgba(88c0d0ee)", "rgba(5e81acee)" }, angle = 45 },
-      inactive_border = "rgba(3b4252aa)",
+      active_border   = colors.active_border,
+      inactive_border = colors.inactive_border,
     },
     resize_on_border = true,
   },
@@ -49,8 +57,7 @@ hl.config({
       enabled = true,
       range   = 15,
       render_power = 3,
-      -- Nord Polar Night oscuro para la sombra
-      color   = "rgba(1a1a1aee)",
+      color   = colors.shadow,
     },
   },
 

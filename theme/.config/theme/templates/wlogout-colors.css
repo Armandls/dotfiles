@@ -1,0 +1,11 @@
+/* Generado por `theme` desde las paletas — no editar a mano */
+@define-color win_bg   {{bg:a=0.55}};
+@define-color btn_fg   {{subtext}};
+@define-color btn_bg   {{surface0:a=0.85}};
+@define-color btn_bd   {{surface2:a=0.6}};
+@define-color btn_hov  {{surface1}};
+@define-color c_lock     {{primary}};
+@define-color c_logout   {{green}};
+@define-color c_suspend  {{magenta}};
+@define-color c_reboot   {{yellow}};
+@define-color c_shutdown {{red}};
