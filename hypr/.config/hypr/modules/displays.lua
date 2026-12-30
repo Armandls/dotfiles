@@ -89,6 +89,58 @@ local function assign_workspaces(monitor, first, last)
   end
 end
 
+-- Vacia los workspaces que no son 1..6 y saca de ellos a los monitores.
+--
+-- Motivo: al conectar el externo, los 6 workspaces ya existen en el portatil, asi
+-- que Hyprland le crea el primero libre (el 7) ANTES de que apply() le asigne 4-6.
+-- Las reglas mueven 4-6 al externo, pero el monitor sigue mostrando el 7, que no
+-- tiene atajo ni sale en waybar. Un workspace vacio y no visible desaparece solo.
+local function sweep_stray_workspaces()
+  local last     = WORKSPACE_COUNT * 2
+  local laptop   = find_laptop()
+  local extended = laptop and find_external() and not M.lid_closed
+
+  -- Primer workspace que le corresponde a un monitor.
+  local function home_of(monitor)
+    if extended and monitor and monitor.name ~= laptop then
+      return WORKSPACE_COUNT + 1
+    end
+    return 1
+  end
+
+  for _, ws in ipairs(hl.get_workspaces()) do
+    if not ws.special and ws.id and ws.id > last then
+      local target = home_of(ws.monitor)
+      for _, win in ipairs(hl.get_workspace_windows(ws)) do
+        hl.dispatch(hl.dsp.window.move({
+          workspace = target,
+          window    = "address:" .. win.address,
+          follow    = false,
+        }))
+      end
+    end
+  end
+
+  local focused = hl.get_active_workspace()
+  local back    = focused and focused.id
+  local moved   = false
+  for _, mon in ipairs(hl.get_monitors()) do
+    local ws = mon.active_workspace
+    if ws and ws.id and ws.id > last then
+      local target = home_of(mon)
+      if ws.id == back then
+        back = target
+      end
+      hl.dispatch(hl.dsp.focus({ workspace = target }))
+      moved = true
+    end
+  end
+  -- Devolver el foco al workspace en el que estaba el usuario.
+  if moved and back then
+    hl.dispatch(hl.dsp.focus({ workspace = back }))
+  end
+end
+
 -- Aplica el perfil de pantalla segun los monitores presentes y el estado de la tapa.
 function M.apply()
   local laptop   = find_laptop()
@@ -140,6 +192,10 @@ function M.apply()
   else
     assign_workspaces(external or laptop, 1, WORKSPACE_COUNT * 2)
   end
+
+  -- Con retardo: durante la reconfiguracion de monitores Hyprland ignora los
+  -- cambios de workspace.
+  hl.timer(sweep_stray_workspaces, { timeout = 500, type = "oneshot" })
 end
 
 -- Enfoca el workspace 1. Se llama al arrancar (no dentro de apply()) porque
