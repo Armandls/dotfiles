@@ -1,0 +1,9 @@
+" Al existir un vimrc propio, vim deja de cargar sus valores por defecto: se piden aquí
+source $VIMRUNTIME/defaults.vim
+
+" Historial fuera del home (es estado, no configuración: no va en los dotfiles)
+if !isdirectory($HOME . '/.local/state/vim')
+  call mkdir($HOME . '/.local/state/vim', 'p', 0700)
+endif
+set viminfofile=~/.local/state/vim/viminfo
+let g:netrw_home = $HOME . '/.local/state/vim'

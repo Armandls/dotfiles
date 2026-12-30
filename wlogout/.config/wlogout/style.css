@@ -1,3 +1,5 @@
+@import "colors.css";
+
 /* wlogout: una fila de 5 botones centrados (márgenes calculados por
    ~/.local/bin/power-menu.sh según el monitor). Iconos propios en icons/:
    Snow Storm en reposo y el acento Aurora/Frost de cada acción al enfocar. */
@@ -11,13 +13,13 @@
 }
 
 window {
-    background-color: rgba(46, 52, 64, 0.55); /* Polar Night; Hyprland le añade blur */
+    background-color: @win_bg; /* Hyprland le añade blur */
 }
 
 button {
-    color: #d8dee9;                           /* Snow Storm */
-    background-color: rgba(59, 66, 82, 0.85); /* Polar Night 1 */
-    border: 2px solid rgba(76, 86, 106, 0.6);
+    color: @btn_fg;
+    background-color: @btn_bg;
+    border: 2px solid @btn_bd;
     border-radius: 24px;
     margin: 0;
     min-width: 200px;                         /* = size en power-menu.sh */
@@ -32,7 +34,7 @@ button {
 button:focus,
 button:active,
 button:hover {
-    background-color: #434c5e;                /* Polar Night 2 */
+    background-color: @btn_hov;
     outline-style: none;
 }
 
@@ -42,8 +44,8 @@ button:hover {
 #reboot   { background-image: image(url("icons/reboot.svg")); }
 #shutdown { background-image: image(url("icons/shutdown.svg")); }
 
-#lock:focus,     #lock:hover     { color: #88c0d0; border-color: #88c0d0; background-image: image(url("icons/lock-hover.svg")); }
-#logout:focus,   #logout:hover   { color: #a3be8c; border-color: #a3be8c; background-image: image(url("icons/logout-hover.svg")); }
-#suspend:focus,  #suspend:hover  { color: #b48ead; border-color: #b48ead; background-image: image(url("icons/suspend-hover.svg")); }
-#reboot:focus,   #reboot:hover   { color: #ebcb8b; border-color: #ebcb8b; background-image: image(url("icons/reboot-hover.svg")); }
-#shutdown:focus, #shutdown:hover { color: #bf616a; border-color: #bf616a; background-image: image(url("icons/shutdown-hover.svg")); }
+#lock:focus,     #lock:hover     { color: @c_lock; border-color: @c_lock; background-image: image(url("icons/lock-hover.svg")); }
+#logout:focus,   #logout:hover   { color: @c_logout; border-color: @c_logout; background-image: image(url("icons/logout-hover.svg")); }
+#suspend:focus,  #suspend:hover  { color: @c_suspend; border-color: @c_suspend; background-image: image(url("icons/suspend-hover.svg")); }
+#reboot:focus,   #reboot:hover   { color: @c_reboot; border-color: @c_reboot; background-image: image(url("icons/reboot-hover.svg")); }
+#shutdown:focus, #shutdown:hover { color: @c_shutdown; border-color: @c_shutdown; background-image: image(url("icons/shutdown-hover.svg")); }

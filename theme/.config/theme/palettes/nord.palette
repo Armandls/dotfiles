@@ -1,0 +1,20 @@
+; Nord (https://www.nordtheme.com) — oscuro, azulado y frío
+bg        = #2e3440
+bg_alt    = #272c36
+surface0  = #3b4252
+surface1  = #434c5e
+surface2  = #4c566a
+overlay   = #7b88a1
+text      = #eceff4
+subtext   = #d8dee9
+primary   = #88c0d0
+secondary = #81a1c1
+tertiary  = #b48ead
+on_primary= #2e3440
+red       = #bf616a
+green     = #a3be8c
+yellow    = #ebcb8b
+orange    = #d08770
+blue      = #81a1c1
+magenta   = #b48ead
+cyan      = #8fbcbb

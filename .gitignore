@@ -36,3 +36,14 @@ opencode/
 #Claude
 CLAUDE.md
 /.claude
+
+# === Generados por `theme` (se regeneran con `theme apply`) ===
+waybar/.config/waybar/tokens/colors.css
+kitty/.config/kitty/current-theme.conf
+tmux/.config/tmux/theme.conf
+rofi/.config/rofi/colors.rasi
+dunst/.config/dunst/dunstrc.d/
+wlogout/.config/wlogout/colors.css
+wlogout/.config/wlogout/icons/
+hypr/.config/hypr/modules/theme.lua
+hypr/.config/hypr/hyprlock.conf

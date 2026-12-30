@@ -20,17 +20,6 @@ configuration {
 }
 
 * {
-    bg:          #08111f;
-    bg-soft:     #101a2b;
-    surface:     #162238;
-    surface-2:   #1f2d46;
-    fg:          #edf6ff;
-    muted:       #9baec4;
-    accent:      #7dd3fc;
-    accent-2:    #c084fc;
-    warm:        #f6c177;
-    urgent:      #ff6b7a;
-
     background-color: transparent;
     text-color:       @fg;
 }
@@ -38,10 +27,9 @@ configuration {
 window {
     width: 38%;
     padding: 16px;
-    background-color: rgba(8, 17, 31, 0.88);
-    background-image: linear-gradient(to bottom, #162238, #08111f);
+    background-color: @bg-glass;
     border: 2px;
-    border-color: rgba(125, 211, 252, 0.55);
+    border-color: @accent-55;
     border-radius: 18px;
 }
 
@@ -52,11 +40,10 @@ mainbox {
 }
 
 inputbar {
-    background-color: rgba(22, 34, 56, 0.88);
-    background-image: linear-gradient(to right, #1f2d46, #162238);
+    background-color: @surface-glass;
     text-color: @fg;
     border: 1px;
-    border-color: rgba(125, 211, 252, 0.22);
+    border-color: @accent-22;
     border-radius: 14px;
     padding: 12px 14px;
     spacing: 10px;
@@ -70,7 +57,7 @@ prompt {
 
 entry {
     text-color: @fg;
-    placeholder-color: rgba(155, 174, 196, 0.70);
+    placeholder-color: @muted-70;
     cursor: text;
 }
 
@@ -106,31 +93,30 @@ element normal.normal {
 }
 
 element alternate.normal {
-    background-color: rgba(22, 34, 56, 0.24);
+    background-color: @surface-faint;
     text-color: @fg;
 }
 
 element selected.normal {
-    background-color: rgba(125, 211, 252, 0.18);
-    background-image: linear-gradient(to right, rgba(125, 211, 252, 0.22), rgba(192, 132, 252, 0.14));
-    border-color: rgba(125, 211, 252, 0.45);
-    text-color: #ffffff;
+    background-color: @accent-18;
+    border-color: @accent-45;
+    text-color: @fg;
 }
 
 element normal.urgent {
-    background-color: rgba(255, 107, 122, 0.12);
+    background-color: @urgent-12;
     text-color: @urgent;
 }
 
 element alternate.urgent {
-    background-color: rgba(255, 107, 122, 0.12);
+    background-color: @urgent-12;
     text-color: @urgent;
 }
 
 element selected.urgent {
-    background-color: rgba(255, 107, 122, 0.24);
-    border-color: rgba(255, 107, 122, 0.60);
-    text-color: #ffffff;
+    background-color: @urgent-24;
+    border-color: @urgent-60;
+    text-color: @fg;
 }
 
 element normal.active {
@@ -142,9 +128,9 @@ element alternate.active {
 }
 
 element selected.active {
-    background-color: rgba(246, 193, 119, 0.18);
-    border-color: rgba(246, 193, 119, 0.50);
-    text-color: #ffffff;
+    background-color: @warm-18;
+    border-color: @warm-50;
+    text-color: @fg;
 }
 
 element-text {
@@ -161,9 +147,9 @@ element-icon {
 }
 
 message {
-    background-color: rgba(22, 34, 56, 0.55);
+    background-color: @surface-msg;
     border: 1px;
-    border-color: rgba(125, 211, 252, 0.18);
+    border-color: @accent-18;
     border-radius: 12px;
     padding: 8px 10px;
 }
@@ -171,3 +157,6 @@ message {
 textbox {
     text-color: @muted;
 }
+
+/* Paleta generada por `theme` (debe ir al final: Rofi 2.1 no admite contenido tras @import) */
+@import "colors.rasi"

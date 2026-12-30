@@ -1,0 +1,40 @@
+/* Generado por `theme` desde las paletas — no editar a mano */
+* {
+    bg:          {{bg_alt}};
+    bg-soft:     {{bg}};
+    surface:     {{surface0}};
+    surface-2:   {{surface1}};
+    fg:          {{text}};
+    muted:       {{subtext}};
+    accent:      {{primary}};
+    accent-2:    {{tertiary}};
+    warm:        {{yellow}};
+    urgent:      {{red}};
+
+    bg-glass:        {{bg_alt:a=0.88}};
+    surface-glass:   {{surface0:a=0.88}};
+    surface-faint:   {{surface0:a=0.24}};
+    surface-msg:     {{surface0:a=0.55}};
+    muted-70:        {{subtext:a=0.70}};
+    accent-55:       {{primary:a=0.55}};
+    accent-45:       {{primary:a=0.45}};
+    accent-22:       {{primary:a=0.22}};
+    accent-18:       {{primary:a=0.18}};
+    accent2-14:      {{tertiary:a=0.14}};
+    warm-18:         {{yellow:a=0.18}};
+    warm-50:         {{yellow:a=0.50}};
+    urgent-12:       {{red:a=0.12}};
+    urgent-24:       {{red:a=0.24}};
+    urgent-60:       {{red:a=0.60}};
+}
+
+/* Degradados: Rofi no admite variables dentro de linear-gradient(), por eso van aquí con el color ya resuelto */
+window {
+    background-image: linear-gradient(to bottom, {{surface0}}, {{bg_alt}});
+}
+inputbar {
+    background-image: linear-gradient(to right, {{surface1}}, {{surface0}});
+}
+element selected.normal {
+    background-image: linear-gradient(to right, {{primary:a=0.22}}, {{tertiary:a=0.14}});
+}

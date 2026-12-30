@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""theme — cambia la paleta de todo el escritorio de una vez.
+
+  theme                 menú de rofi para elegir
+  theme <nombre>        aplica la paleta (nord, catppuccin-mocha, gruvbox)
+  theme apply           regenera con la paleta actual (p. ej. tras clonar el repo)
+  theme list            lista paletas (la activa lleva *)
+  theme current         imprime la activa
+  theme next            pasa a la siguiente paleta
+
+Paletas:    ~/.config/theme/palettes/*.palette
+Plantillas: ~/.config/theme/templates/*   (placeholders {{color}} o {{color:mod}})
+Salidas:    ver TARGETS; son ficheros generados y están en .gitignore.
+
+Modificadores: a=0.5 -> rgba(r, g, b, 0.5) | hexa=e6 -> #rrggbbe6
+               hl=ee  -> rgba(rrggbbee)    | nohash -> rrggbb | rgb -> r, g, b
+"""
+import os
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+CONF = HOME / ".config" / "theme"
+STATE = HOME / ".local" / "state" / "theme" / "current"
+DEFAULT = "nord"
+
+# plantilla (relativa a CONF/templates) -> destino
+TARGETS = {
+    "waybar-colors.css": HOME / ".config/waybar/tokens/colors.css",
+    "kitty.conf": HOME / ".config/kitty/current-theme.conf",
+    "rofi-colors.rasi": HOME / ".config/rofi/colors.rasi",
+    "dunst.conf": HOME / ".config/dunst/dunstrc.d/10-theme.conf",
+    "wlogout-colors.css": HOME / ".config/wlogout/colors.css",
+    "hyprland.lua": HOME / ".config/hypr/modules/theme.lua",
+    "hyprlock.conf": HOME / ".config/hypr/hyprlock.conf",
+    "starship.toml": HOME / ".config/starship.toml",
+    "fastfetch.jsonc": HOME / ".config/fastfetch/config.jsonc",
+}
+for icon in ("lock", "logout", "suspend", "reboot", "shutdown"):
+    for suffix in ("", "-hover"):
+        name = f"{icon}{suffix}.svg"
+        TARGETS[f"wlogout-icons/{name}"] = HOME / ".config/wlogout/icons" / name
+
+
+def parse_palette(path):
+    pal = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith((";", "#")):
+            continue
+        key, _, val = line.partition("=")
+        val = val.strip().lower()
+        if not re.fullmatch(r"#[0-9a-f]{6}", val):
+            sys.exit(f"theme: color inválido en {path.name}: {line!r}")
+        pal[key.strip()] = val
+    return pal
+
+
+def rgb(hex_):
+    return tuple(int(hex_[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def mix(a, b, ratio):
+    """ratio=0 -> a, ratio=1 -> b."""
+    ca, cb = rgb(a), rgb(b)
+    return "#" + "".join(f"{round(x * (1 - ratio) + y * ratio):02x}" for x, y in zip(ca, cb))
+
+
+def with_derived(pal):
+    pal = dict(pal)
+    pal["red_dim"] = mix(pal["red"], pal["bg"], 0.75)
+    pal["success"], pal["warning"], pal["danger"] = pal["green"], pal["orange"], pal["red"]
+    return pal
+
+
+PLACEHOLDER = re.compile(r"\{\{\s*([a-z0-9_]+)(?::([^}\s]+))?\s*\}\}")
+
+
+def render(template, pal, where):
+    def sub(m):
+        name, mod = m.group(1), m.group(2)
+        if name not in pal:
+            sys.exit(f"theme: {where}: color desconocido {{{{{name}}}}}")
+        h = pal[name]
+        r, g, b = rgb(h)
+        if mod is None:
+            return h
+        key, _, arg = mod.partition("=")
+        if key == "a":
+            return f"rgba({r}, {g}, {b}, {arg})"
+        if key == "hexa":
+            return f"{h}{arg}"
+        if key == "hl":
+            return f"rgba({h[1:]}{arg})"
+        if key == "nohash":
+            return h[1:]
+        if key == "rgb":
+            return f"{r}, {g}, {b}"
+        sys.exit(f"theme: {where}: modificador desconocido {mod!r}")
+
+    return PLACEHOLDER.sub(sub, template)
+
+
+def palettes():
+    return sorted(p.stem for p in (CONF / "palettes").glob("*.palette"))
+
+
+def current():
+    try:
+        name = STATE.read_text().strip()
+    except OSError:
+        return DEFAULT
+    return name if name in palettes() else DEFAULT
+
+
+def write_atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def generate(name):
+    pal = with_derived(parse_palette(CONF / "palettes" / f"{name}.palette"))
+    rendered = {}
+    for tpl, dest in TARGETS.items():  # primero todo en memoria: un error no deja medio tema
+        src = CONF / "templates" / tpl
+        rendered[dest] = render(src.read_text(), pal, tpl)
+    for dest, text in rendered.items():
+        write_atomic(dest, text)
+
+
+def pids(name):
+    out = subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout
+    return [int(p) for p in out.split()]
+
+
+def reload_apps():
+    run = lambda *c: subprocess.run(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for pid in pids("kitty"):  # SIGUSR1 = recargar configuración
+        os.kill(pid, signal.SIGUSR1)
+    if pids("dunst"):
+        run("dunstctl", "reload")
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        run("hyprctl", "reload")
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or pids("waybar"):
+        run(str(HOME / ".local/bin/waybar-restart.sh"))
+
+
+def apply(name):
+    if name not in palettes():
+        sys.exit(f"theme: paleta desconocida {name!r}. Disponibles: {', '.join(palettes())}")
+    generate(name)
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(name + "\n")
+    reload_apps()
+    subprocess.run(["notify-send", "-a", "theme", "-t", "2500", "Tema aplicado", name],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(f"tema: {name}")
+
+
+def menu():
+    cur = current()
+    lines = [f"{'●' if n == cur else ' '} {n}" for n in palettes()]
+    res = subprocess.run(["rofi", "-dmenu", "-i", "-p", "Tema:", "-no-custom"],
+                         input="\n".join(lines), capture_output=True, text=True)
+    choice = res.stdout.strip()
+    if choice:
+        apply(choice.lstrip("● ").strip())
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "menu"
+    if cmd in ("-h", "--help", "help"):
+        print(__doc__)
+    elif cmd == "menu":
+        menu()
+    elif cmd == "list":
+        for n in palettes():
+            print(("* " if n == current() else "  ") + n)
+    elif cmd == "current":
+        print(current())
+    elif cmd == "apply":
+        apply(current())
+    elif cmd == "next":
+        names = palettes()
+        apply(names[(names.index(current()) + 1) % len(names)])
+    else:
+        apply(cmd)
+
+
+if __name__ == "__main__":
+    main(sys.argv)
