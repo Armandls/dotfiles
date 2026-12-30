@@ -9,16 +9,13 @@ Theme: **Nord** (dark), unified across GTK and Qt.
 
 ![Hyprland desktop: kitty terminals with nano and git, Rofi, VSCodium, Dolphin, pavucontrol, a Dunst notification and wlogout](demo/desktop.gif)
 
-To record it again: `demo/record-desktop.sh` (needs `wf-recorder` and `ffmpeg`).
-It drives the desktop on its own on workspaces 4 and 5 — don't touch anything while it runs.
-
 ## Stack
 
 | Component | Program |
 |-----------|---------|
 | Compositor | Hyprland `0.56.0` (Wayland) |
 | Session manager | uwsm `0.26.6` |
-| Login | None — plain TTY (`agetty`) login, `~/.bash_profile` auto-starts Hyprland via `uwsm` on tty1 |
+| Login | None — plain TTY (`agetty`) login, `~/.zprofile` auto-starts Hyprland via `uwsm` on tty1 |
 | Bar | Waybar `0.15` |
 | Launcher | Rofi `2.0` |
 | Notifications | Dunst `1.13` |
@@ -72,7 +69,8 @@ It drives the desktop on its own on workspaces 4 and 5 — don't touch anything 
 ├── environment.d/ → ~/.config/environment.d
 ├── eza/           → ~/.config/eza
 ├── scripts/       → ~/.local/bin
-└── bash/          → ~/.bashrc, ~/.bash_profile
+├── zsh/           → ~/.zshenv, ~/.zprofile, ~/.zshrc
+└── theme/         → ~/.config/theme (themes, templates, hooks)
 ```
 
 ## Installation
@@ -93,7 +91,8 @@ sudo pacman -S --needed hyprland uwsm waybar rofi dunst hyprpaper hypridle \
 yay -S --needed nordic-theme asusctl supergfxctl bibata-cursor-theme eza
 
 # 4. Deploy with Stow
-stow bash dunst environment.d eza gtk-3.0 gtk-4.0 hypr kitty nano ncdu qt6ct rofi scripts tmux vim waybar wlogout
+stow dunst environment.d eza gtk-3.0 gtk-4.0 hypr kitty nano ncdu qt6ct rofi scripts theme tmux vim waybar wlogout zsh
+theme apply   # genera los colores de cada app (no se versionan)
 ```
 
 ## License

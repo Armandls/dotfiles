@@ -1,31 +1,43 @@
 #!/usr/bin/env python3
-"""theme — cambia la paleta de todo el escritorio de una vez.
+"""theme — cambia el aspecto de todo el escritorio de una vez (estilo Symphony).
 
-  theme                 menú de rofi para elegir
-  theme <nombre>        aplica la paleta (nord, catppuccin-mocha, gruvbox)
-  theme apply           regenera con la paleta actual (p. ej. tras clonar el repo)
-  theme list            lista paletas (la activa lleva *)
-  theme current         imprime la activa
-  theme next            pasa a la siguiente paleta
+  theme                 selector de rofi con miniaturas
+  theme <nombre>        aplica el tema
+  theme apply           regenera con el tema actual (p. ej. tras clonar el repo)
+  theme list            lista temas (el activo lleva *)
+  theme current         imprime el activo
+  theme next            pasa al siguiente tema
+  theme wall            siguiente fondo del tema actual
 
-Paletas:    ~/.config/theme/palettes/*.palette
-Plantillas: ~/.config/theme/templates/*   (placeholders {{color}} o {{color:mod}})
-Salidas:    ver TARGETS; son ficheros generados y están en .gitignore.
+Un tema es una carpeta en ~/.config/theme/themes/<nombre>/:
+  palette               colores (clave = #rrggbb)
+  icons                 opcional: nombre del tema de iconos (si no está instalado, se ignora)
+  overrides/<ruta>      opcional: sustituye a templates/<ruta> solo en este tema
+Fondos (fuera de git):  ~/wallpapers/<nombre>/*.{jpg,png,webp}; el primero (orden natural) es el del tema
+Plantillas:             ~/.config/theme/templates/*   ({{color}} o {{color:mod}})
+Ganchos de recarga:     ~/.config/theme/hooks/*.sh    (se ejecutan en orden)
 
 Modificadores: a=0.5 -> rgba(r, g, b, 0.5) | hexa=e6 -> #rrggbbe6
                hl=ee  -> rgba(rrggbbee)    | nohash -> rrggbb | rgb -> r, g, b
 """
+import hashlib
 import os
 import re
-import signal
 import subprocess
 import sys
 from pathlib import Path
 
 HOME = Path.home()
 CONF = HOME / ".config" / "theme"
-STATE = HOME / ".local" / "state" / "theme" / "current"
+THEMES = CONF / "themes"
+HOOKS = CONF / "hooks"
+STATE_DIR = HOME / ".local" / "state" / "theme"
+STATE = STATE_DIR / "current"
+CACHE = HOME / ".cache" / "theme"
+WALL_STATE = STATE_DIR / "wallpaper-index"
+WALLPAPERS = HOME / "wallpapers"
 DEFAULT = "nord"
+IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
 # plantilla (relativa a CONF/templates) -> destino
 TARGETS = {
@@ -36,13 +48,20 @@ TARGETS = {
     "wlogout-colors.css": HOME / ".config/wlogout/colors.css",
     "hyprland.lua": HOME / ".config/hypr/modules/theme.lua",
     "hyprlock.conf": HOME / ".config/hypr/hyprlock.conf",
-    "starship.toml": HOME / ".config/starship.toml",
-    "fastfetch.jsonc": HOME / ".config/fastfetch/config.jsonc",
+    "zsh-colors.zsh": HOME / ".config/zsh/theme.zsh",
+    "tmux.conf": HOME / ".config/tmux/theme.conf",
+    "qt6ct-colors.conf": HOME / ".config/qt6ct/colors/theme.conf",
+    "kdeglobals": HOME / ".config/kdeglobals",
+    "gtk.css": [HOME / ".config/gtk-3.0/gtk.css", HOME / ".config/gtk-4.0/gtk.css"],
 }
 for icon in ("lock", "logout", "suspend", "reboot", "shutdown"):
     for suffix in ("", "-hover"):
         name = f"{icon}{suffix}.svg"
         TARGETS[f"wlogout-icons/{name}"] = HOME / ".config/wlogout/icons" / name
+
+
+def die(msg):
+    sys.exit(f"theme: {msg}")
 
 
 def parse_palette(path):
@@ -54,7 +73,7 @@ def parse_palette(path):
         key, _, val = line.partition("=")
         val = val.strip().lower()
         if not re.fullmatch(r"#[0-9a-f]{6}", val):
-            sys.exit(f"theme: color inválido en {path.name}: {line!r}")
+            die(f"color inválido en {path.parent.name}/palette: {line!r}")
         pal[key.strip()] = val
     return pal
 
@@ -65,8 +84,7 @@ def rgb(hex_):
 
 def mix(a, b, ratio):
     """ratio=0 -> a, ratio=1 -> b."""
-    ca, cb = rgb(a), rgb(b)
-    return "#" + "".join(f"{round(x * (1 - ratio) + y * ratio):02x}" for x, y in zip(ca, cb))
+    return "#" + "".join(f"{round(x * (1 - ratio) + y * ratio):02x}" for x, y in zip(rgb(a), rgb(b)))
 
 
 def with_derived(pal):
@@ -83,7 +101,7 @@ def render(template, pal, where):
     def sub(m):
         name, mod = m.group(1), m.group(2)
         if name not in pal:
-            sys.exit(f"theme: {where}: color desconocido {{{{{name}}}}}")
+            die(f"{where}: color desconocido {{{{{name}}}}}")
         h = pal[name]
         r, g, b = rgb(h)
         if mod is None:
@@ -99,13 +117,14 @@ def render(template, pal, where):
             return h[1:]
         if key == "rgb":
             return f"{r}, {g}, {b}"
-        sys.exit(f"theme: {where}: modificador desconocido {mod!r}")
+        die(f"{where}: modificador desconocido {mod!r}")
 
     return PLACEHOLDER.sub(sub, template)
 
 
-def palettes():
-    return sorted(p.stem for p in (CONF / "palettes").glob("*.palette"))
+def themes():
+    # Orden inverso al alfabético: nord, matrix, catppuccin-mocha
+    return sorted((p.parent.name for p in THEMES.glob("*/palette")), reverse=True)
 
 
 def current():
@@ -113,7 +132,7 @@ def current():
         name = STATE.read_text().strip()
     except OSError:
         return DEFAULT
-    return name if name in palettes() else DEFAULT
+    return name if name in themes() else DEFAULT
 
 
 def write_atomic(path, text):
@@ -123,53 +142,177 @@ def write_atomic(path, text):
     tmp.replace(path)
 
 
+def template_source(name, tpl):
+    """El override del tema gana sobre la plantilla común."""
+    override = THEMES / name / "overrides" / tpl
+    return override if override.is_file() else CONF / "templates" / tpl
+
+
 def generate(name):
-    pal = with_derived(parse_palette(CONF / "palettes" / f"{name}.palette"))
+    pal = with_derived(parse_palette(THEMES / name / "palette"))
     rendered = {}
-    for tpl, dest in TARGETS.items():  # primero todo en memoria: un error no deja medio tema
-        src = CONF / "templates" / tpl
-        rendered[dest] = render(src.read_text(), pal, tpl)
+    for tpl, dests in TARGETS.items():  # primero todo en memoria: un error no deja medio tema
+        text = render(template_source(name, tpl).read_text(), pal, f"{name}/{tpl}")
+        for dest in (dests if isinstance(dests, list) else [dests]):
+            rendered[dest] = text
     for dest, text in rendered.items():
         write_atomic(dest, text)
 
 
-def pids(name):
-    out = subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout
-    return [int(p) for p in out.split()]
+def wallpapers(name):
+    d = WALLPAPERS / name
+    if not d.is_dir():
+        return []
+    files = [p for p in d.iterdir() if p.suffix.lower() in IMG_EXT]
+    return sorted(files, key=lambda p: [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", p.name)])
 
 
-def reload_apps():
-    run = lambda *c: subprocess.run(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for pid in pids("kitty"):  # SIGUSR1 = recargar configuración
-        os.kill(pid, signal.SIGUSR1)
-    if pids("dunst"):
-        run("dunstctl", "reload")
-    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        run("hyprctl", "reload")
-    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or pids("waybar"):
-        run(str(HOME / ".local/bin/waybar-restart.sh"))
+def apply_wallpaper(name, index=0):
+    walls = wallpapers(name)
+    if not walls or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return
+    index %= len(walls)
+    # monitor vacío = todos los monitores
+    subprocess.run(["hyprctl", "hyprpaper", "wallpaper", f",{walls[index]},cover"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    WALL_STATE.write_text(f"{name} {index}\n")
+
+
+def next_wall():
+    name = current()
+    if not wallpapers(name):
+        die(f"no hay fondos en {WALLPAPERS / name}")
+    try:
+        n, i = WALL_STATE.read_text().split()
+        idx = int(i) + 1 if n == name else 0
+    except (OSError, ValueError):
+        idx = 0
+    apply_wallpaper(name, idx)
+
+
+def boot():
+    """Al iniciar sesión: hyprpaper arranca con el fondo fijo de hyprpaper.conf, así
+    que se espera a que responda y se pone el fondo del tema activo."""
+    import time
+    if not wallpapers(current()):
+        return  # el tema no tiene fondos: se queda el de hyprpaper.conf
+    # `listactive` responde con el fondo de cada monitor en cuanto hyprpaper está listo
+    # y falla (o sale vacío) mientras arranca.
+    for _ in range(100):  # hasta ~10 s
+        r = subprocess.run(["hyprctl", "hyprpaper", "listactive"], capture_output=True, text=True)
+        if r.returncode == 0 and ":" in r.stdout and "error" not in r.stdout.lower():
+            break
+        time.sleep(0.1)
+    apply_wallpaper(current())
+
+
+def icon_theme(name):
+    """Tema de iconos del tema, o None si no lo define o no está instalado."""
+    f = THEMES / name / "icons"
+    if not f.is_file():
+        return None
+    icons = f.read_text().strip()
+    for base in (Path("/usr/share/icons"), HOME / ".local/share/icons", HOME / ".icons"):
+        if (base / icons).is_dir():
+            return icons
+    return None
+
+
+def apply_icons(name):
+    icons = icon_theme(name)
+    if not icons:
+        return
+    # GTK en Wayland lee dconf, que no está en git. Qt lee icon_theme de qt6ct.conf,
+    # que sí está versionado: escribirlo ensuciaría git en cada cambio de tema, así
+    # que Qt conserva el tema de iconos que tenga puesto en qt6ct.
+    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icons],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run_hooks():
+    for hook in sorted(HOOKS.glob("*.sh")):
+        subprocess.run(["bash", str(hook)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def apply(name):
-    if name not in palettes():
-        sys.exit(f"theme: paleta desconocida {name!r}. Disponibles: {', '.join(palettes())}")
+    if name not in themes():
+        die(f"tema desconocido {name!r}. Disponibles: {', '.join(themes())}")
     generate(name)
-    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
     STATE.write_text(name + "\n")
-    reload_apps()
+    # Enlace estilo Symphony para que otras herramientas puedan leer el tema activo.
+    link = STATE_DIR / "dir"
+    link.unlink(missing_ok=True)
+    link.symlink_to(THEMES / name)
+    apply_icons(name)
+    run_hooks()
+    apply_wallpaper(name)
     subprocess.run(["notify-send", "-a", "theme", "-t", "2500", "Tema aplicado", name],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(f"tema: {name}")
 
 
+# ---- selector con miniaturas -------------------------------------------------
+
+def swatch(name, dest):
+    """Miniatura con la paleta, para temas sin fondos."""
+    from PIL import Image, ImageDraw
+    pal = with_derived(parse_palette(THEMES / name / "palette"))
+    img = Image.new("RGB", (256, 160), pal["bg"])
+    d = ImageDraw.Draw(img)
+    cols = ["primary", "secondary", "tertiary", "red", "green", "yellow"]
+    w = 256 // len(cols)
+    for i, c in enumerate(cols):
+        d.rectangle([i * w, 100, (i + 1) * w, 160], fill=pal[c])
+    d.rectangle([20, 20, 236, 36], fill=pal["surface1"])
+    d.rectangle([20, 46, 150, 56], fill=pal["text"])
+    d.rectangle([20, 66, 110, 76], fill=pal["subtext"])
+    img.save(dest)
+
+
+def thumb(name):
+    """Miniatura del fondo del tema; si no tiene fondos, una tarjeta con su paleta."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    walls = wallpapers(name)
+    src = walls[0] if walls else THEMES / name / "palette"
+    key = hashlib.sha1(f"{src}{src.stat().st_mtime_ns}".encode()).hexdigest()[:12]
+    dest = CACHE / f"{name}-{key}.png"
+    if not dest.exists():
+        try:
+            if walls:
+                from PIL import Image
+                with Image.open(src) as im:
+                    im = im.convert("RGB")
+                    im.thumbnail((640, 360))
+                    im.save(dest)
+            else:
+                swatch(name, dest)
+        except Exception:
+            return None
+    return dest
+
+
 def menu():
     cur = current()
-    lines = [f"{'●' if n == cur else ' '} {n}" for n in palettes()]
-    res = subprocess.run(["rofi", "-dmenu", "-i", "-p", "Tema:", "-no-custom"],
-                         input="\n".join(lines), capture_output=True, text=True)
+    rows = []
+    for n in themes():
+        t = thumb(n)
+        label = f"{'● ' if n == cur else ''}{n}"
+        rows.append(f"{label}\0icon\x1f{t}" if t else label)
+    names = themes()
+    cols = min(len(names), 6)  # una sola fila, tantas columnas como temas
+    width = min(18 * cols + 4, 94)
+    res = subprocess.run(
+        ["rofi", "-dmenu", "-i", "-p", "Tema", "-no-custom", "-show-icons",
+         "-selected-row", str(names.index(cur)),
+         "-theme-str", f"window {{ width: {width}%; }} listview {{ columns: {cols}; lines: 1; }} "
+                       "element { orientation: vertical; padding: 10px; } "
+                       "element-icon { size: 13em; horizontal-align: 0.5; } "
+                       "element-text { horizontal-align: 0.5; }"],
+        input="\n".join(rows), capture_output=True, text=True)
     choice = res.stdout.strip()
     if choice:
-        apply(choice.lstrip("● ").strip())
+        apply(choice.removeprefix("● ").strip())
 
 
 def main(argv):
@@ -179,15 +322,19 @@ def main(argv):
     elif cmd == "menu":
         menu()
     elif cmd == "list":
-        for n in palettes():
+        for n in themes():
             print(("* " if n == current() else "  ") + n)
     elif cmd == "current":
         print(current())
     elif cmd == "apply":
         apply(current())
     elif cmd == "next":
-        names = palettes()
+        names = themes()
         apply(names[(names.index(current()) + 1) % len(names)])
+    elif cmd == "wall":
+        next_wall()
+    elif cmd == "boot":
+        boot()
     else:
         apply(cmd)
 
