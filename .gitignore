@@ -40,6 +40,7 @@ CLAUDE.md
 # === Generados por `theme` (se regeneran con `theme apply`) ===
 waybar/.config/waybar/tokens/colors.css
 kitty/.config/kitty/current-theme.conf
+tmux/.config/tmux/theme.conf
 rofi/.config/rofi/colors.rasi
 dunst/.config/dunst/dunstrc.d/
 wlogout/.config/wlogout/colors.css

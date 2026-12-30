@@ -62,6 +62,9 @@ It drives the desktop on its own on workspaces 4 and 5 — don't touch anything 
 ├── dunst/         → ~/.config/dunst
 ├── kitty/         → ~/.config/kitty
 ├── nano/          → ~/.config/nano
+├── ncdu/          → ~/.config/ncdu
+├── tmux/          → ~/.config/tmux (tmux.conf)
+├── vim/           → ~/.config/vim
 ├── gtk-3.0/       → ~/.config/gtk-3.0
 ├── gtk-4.0/       → ~/.config/gtk-4.0
 ├── qt6ct/         → ~/.config/qt6ct
@@ -90,7 +93,7 @@ sudo pacman -S --needed hyprland uwsm waybar rofi dunst hyprpaper hypridle \
 yay -S --needed nordic-theme asusctl supergfxctl bibata-cursor-theme eza
 
 # 4. Deploy with Stow
-stow bash dunst environment.d eza gtk-3.0 gtk-4.0 hypr kitty nano qt6ct rofi scripts waybar wlogout
+stow bash dunst environment.d eza gtk-3.0 gtk-4.0 hypr kitty nano ncdu qt6ct rofi scripts tmux vim waybar wlogout
 ```
 
 ## License
