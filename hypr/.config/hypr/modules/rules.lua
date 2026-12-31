@@ -29,3 +29,8 @@ hl.layer_rule({
   match = { namespace = "logout_dialog" },
   blur  = true,
 })
+
+-- Cristal esmerilado detrás de las superficies translúcidas
+hl.layer_rule({ name = "blur-waybar", match = { namespace = "waybar" }, blur = true, ignore_alpha = 0.3 })
+hl.layer_rule({ name = "blur-rofi",   match = { namespace = "rofi" },   blur = true, ignore_alpha = 0.3 })
+hl.layer_rule({ name = "blur-dunst",  match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.3 })

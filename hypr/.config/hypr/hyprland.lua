@@ -31,8 +31,8 @@ hl.config({
   },
 
   general =  {
-    gaps_in  = 5,
-    gaps_out = 15,
+    gaps_in  = 6,
+    gaps_out = 16,
     border_size = 2,
     col = {
       active_border   = colors.active_border,
@@ -42,20 +42,26 @@ hl.config({
   },
 
   decoration = {
-    rounding = 10,
+    rounding = 14,
+    rounding_power = 4,          -- esquinas "squircle", más suaves que un círculo
     active_opacity   = 1.0,
-    inactive_opacity = 0.95,
+    inactive_opacity = 0.94,
 
     blur = {
-      enabled = true,
-      size    = 6,
-      passes  = 2,
-      vibrancy = 0.1696,
+      enabled  = true,
+      size     = 8,
+      passes   = 3,
+      noise    = 0.02,
+      contrast = 0.95,
+      brightness = 0.9,
+      vibrancy = 0.2,
+      vibrancy_darkness = 0.3,
+      popups   = true,
     },
 
     shadow = {
       enabled = true,
-      range   = 15,
+      range   = 24,
       render_power = 3,
       color   = colors.shadow,
     },
@@ -71,27 +77,31 @@ hl.config({
   },
 })
 
--- Curvas bezier suaves (animaciones sutiles)
+-- Curvas: easeOutQuint para casi todo, "overshoot" para el rebote al abrir
 hl.curve("easeOutQuint",   { type = "bezier", points = { { 0.23, 1 },    { 0.32, 1 } } })
 hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
 hl.curve("linear",         { type = "bezier", points = { { 0, 0 },       { 1, 1 } } })
 hl.curve("almostLinear",   { type = "bezier", points = { { 0.5, 0.5 },   { 0.75, 1 } } })
 hl.curve("quick",          { type = "bezier", points = { { 0.15, 0 },    { 0.1, 1 } } })
+hl.curve("overshoot",      { type = "bezier", points = { { 0.05, 0.9 },  { 0.1, 1.05 } } })
 
--- Animaciones sutiles: suaves y rápidas
-hl.animation({ leaf = "global",     enabled = true, speed = 8,    bezier = "easeOutQuint" })
-hl.animation({ leaf = "border",     enabled = true, speed = 6,    bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows",    enabled = true, speed = 6,    bezier = "easeOutQuint", style = "popin 90%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 5,    bezier = "linear",       style = "popin 90%" })
-hl.animation({ leaf = "fade",       enabled = true, speed = 7,    bezier = "quick" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 6,    bezier = "almostLinear", style = "fade" })
-
-
+hl.animation({ leaf = "global",        enabled = true, speed = 9,   bezier = "easeOutQuint" })
+hl.animation({ leaf = "border",        enabled = true, speed = 8,   bezier = "easeOutQuint" })
+hl.animation({ leaf = "borderangle",   enabled = true, speed = 60,  bezier = "linear",       style = "loop" })
+hl.animation({ leaf = "windowsIn",     enabled = true, speed = 6,   bezier = "overshoot",    style = "popin 80%" })
+hl.animation({ leaf = "windowsOut",    enabled = true, speed = 5,   bezier = "easeOutQuint", style = "popin 85%" })
+hl.animation({ leaf = "windowsMove",   enabled = true, speed = 5,   bezier = "easeOutQuint" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 6,   bezier = "quick" })
+hl.animation({ leaf = "layers",        enabled = true, speed = 5,   bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "workspaces",    enabled = true, speed = 6,   bezier = "easeOutQuint", style = "slide" })
 
 hl.on("hyprland.start", function()
   hl.exec_cmd("pidof hypridle || hypridle")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
   hl.exec_cmd("hyprpaper")
+  -- hyprpaper arranca con el fondo fijo de hyprpaper.conf; `theme boot` espera a que
+  -- responda y pone el fondo del tema activo.
+  hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/theme boot")
 
   -- Leer el estado real de la tapa antes de aplicar el perfil, para soportar
   -- arrancar con la tapa ya cerrada y monitor externo conectado (modo dock).

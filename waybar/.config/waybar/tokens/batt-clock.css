@@ -3,9 +3,9 @@
 #battery {
   margin: 5px 4px;
   padding: 6px 16px;
-  background-color: alpha(@surface_container, 0.88);
-  border: 1px solid alpha(@outline_variant, 0.55);
-  border-radius: 18px;
+  background-color: alpha(@surface_container, 0.72);
+  border: 1px solid alpha(@primary, 0.22);
+  border-radius: 20px;
   color: @on_surface_variant;
   transition: all 0.25s ease;
 }
@@ -13,15 +13,17 @@
 #clock {
   margin: 5px 6px;
   padding: 6px 16px;
-  background-color: alpha(@surface_container, 0.9);
-  border: 1px solid alpha(@outline_variant, 0.55);
-  border-radius: 18px;
+  background-color: alpha(@surface_container, 0.72);
+  border: 1px solid alpha(@primary, 0.22);
+  border-radius: 20px;
   color: @on_surface_variant;
   transition: all 0.25s ease;
 }
 
 #battery:hover,
 #clock:hover {
-  background-color: alpha(@surface_container_high, 0.94);
-  border-color: alpha(@outline, 0.45);
+  background-color: alpha(@surface_container_high, 0.85);
+  border-color: alpha(@primary, 0.65);
 }
+
+#clock { color: @primary; }

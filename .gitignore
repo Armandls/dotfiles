@@ -47,3 +47,10 @@ wlogout/.config/wlogout/colors.css
 wlogout/.config/wlogout/icons/
 hypr/.config/hypr/modules/theme.lua
 hypr/.config/hypr/hyprlock.conf
+qt6ct/.config/qt6ct/colors/theme.conf
+gtk-3.0/.config/gtk-3.0/gtk.css
+gtk-4.0/.config/gtk-4.0/gtk.css
+zsh/.config/
+
+# === Python ===
+__pycache__/

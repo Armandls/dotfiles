@@ -1,0 +1,20 @@
+; Matrix · fosforo-crt — verde de fósforo CRT sobre gris verdoso, cansa menos que el verde puro
+bg        = #0c140c
+bg_alt    = #080e08
+surface0  = #162416
+surface1  = #1f3320
+surface2  = #2e4a2f
+overlay   = #5f8a5f
+text      = #c9e8c9
+subtext   = #98c898
+primary   = #33ff66
+secondary = #5fd38d
+tertiary  = #b5f2c0
+on_primary= #08100a
+red       = #ff6b6b
+green     = #33ff66
+yellow    = #e6f27a
+orange    = #f2b866
+blue      = #6fd6c4
+magenta   = #b8f0d8
+cyan      = #7af0d0

@@ -1,7 +1,10 @@
 {
   "layer": "top",
   "height": 47,
-  "spacing": 2,
+  "margin-top": 10,
+  "margin-left": 16,
+  "margin-right": 16,
+  "spacing": 4,
   "include": [
     "./modules/groups.jsonc",
     "./modules/system.jsonc",

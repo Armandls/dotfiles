@@ -6,9 +6,11 @@ local fileManager = "dolphin"
 local menu = "rofi -show drun"
 
 -- Change workspace and change window to another workspace
-for workspace = 1, 5 do
-  hl.bind(mainMod .. " + " .. workspace, hl.dsp.focus({ workspace = workspace }))
-  hl.bind(mainMod .. " + SHIFT + " .. workspace, hl.dsp.window.move({ workspace = workspace }))
+-- 1-3 portatil, 4-6 monitor externo.
+for workspace = 1, 6 do
+  local key = tostring(workspace)
+  hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = workspace }))
+  hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = workspace }))
 end
 
 -- change disposition of a window in the same workspace
@@ -21,9 +23,9 @@ hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + W", hl.dsp.window.close())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("theme"))
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("systemctl suspend"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd([[grim -g "$(slurp)" - | wl-copy]]))
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("theme"))
 
 hl.bind(mainMod .. " + right", hl.dsp.window.resize({ x = 50, y = 0, relative = true }))
 hl.bind(mainMod .. " + left", hl.dsp.window.resize({ x = -50, y = 0, relative = true }))
